@@ -1,0 +1,2 @@
+Palette écrite dans work/block_palette.nbt : 1480 blocs, 23960 états
+Gardés de la palette précédente, absents de la liste (14) : minecraft:chalkboard, minecraft:client_request_placeholder_block, minecraft:deprecated_anvil, minecraft:deprecated_purpur_block_1, minecraft:deprecated_purpur_block_2, minecraft:end_gateway, minecraft:glowingobsidian, minecraft:info_update, minecraft:info_update2, minecraft:invisible_bedrock, minecraft:moving_block, minecraft:netherreactor, minecraft:reserved6, minecraft:stonecutter
