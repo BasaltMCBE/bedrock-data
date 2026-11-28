@@ -1,0 +1,157 @@
+# Chaque heure : si le serveur officiel (BDS) a une nouvelle version, ses données sont produites
+# et rangées dans versions/<version>/ (palette des blocs, paquets capturés, manifest.json).
+name: Données du jeu
+
+on:
+  schedule:
+    - cron: "41 * * * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Refaire la dernière version même si elle est déjà rangée"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: donnees
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      # Jeton (facultatif) qui peut ouvrir des tickets sur BasaltMCBE/basalt
+      BASALT_TOKEN: ${{ secrets.BASALT_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Nouvelle version du serveur officiel ?
+        id: check
+        env:
+          FORCE: ${{ inputs.force || 'false' }}
+        run: scripts/check.sh
+
+      - name: Liste des blocs de Mojang (bedrock-samples)
+        id: samples
+        if: steps.check.outputs.new == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BDS: ${{ steps.check.outputs.version }}
+        run: |
+          set -euo pipefail
+          TAG=$(gh api repos/Mojang/bedrock-samples/releases/latest --jq .tag_name)
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          # bedrock-samples en retard sur le serveur (1.26.6x contre 1.26.7x) : on attendra
+          # l'heure suivante plutôt que de produire une palette sans les nouveaux blocs
+          key() { echo "$1" | sed 's/^v//' | awk -F. '{ printf "%d %d %d", $1, $2, int($3 / 10) }'; }
+          read -r S1 S2 S3 <<< "$(key "$TAG")"; read -r B1 B2 B3 <<< "$(key "$BDS")"
+          if [ "$S1" -lt "$B1" ] || { [ "$S1" -eq "$B1" ] && { [ "$S2" -lt "$B2" ] || { [ "$S2" -eq "$B2" ] && [ "$S3" -lt "$B3" ]; }; }; }; then
+            echo "bedrock-samples ($TAG) n'a pas encore la version $BDS : nouvel essai à l'heure suivante"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          FILE=metadata/vanilladata_modules/mojang-blocks.json
+          if ! curl -sSfL -o mojang-blocks.json "https://raw.githubusercontent.com/Mojang/bedrock-samples/$TAG/$FILE"; then
+            gh release download "$TAG" -R Mojang/bedrock-samples -p '*-full.zip' -O samples.zip
+            unzip -p samples.zip "$FILE" > mojang-blocks.json
+            rm -f samples.zip
+          fi
+          test -s mojang-blocks.json
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+
+      - name: Code de Basalt
+        if: steps.samples.outputs.ready == 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: BasaltMCBE/basalt
+          ref: dev
+          path: basalt
+
+      - name: Cache de compilation
+        if: steps.samples.outputs.ready == 'true'
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            basalt/target
+          key: basalt-${{ runner.os }}-${{ hashFiles('basalt/Cargo.lock') }}
+
+      - name: Compilation de Basalt
+        if: steps.samples.outputs.ready == 'true'
+        run: cargo build --release --manifest-path basalt/Cargo.toml
+
+      - name: Palette des blocs
+        id: palette
+        if: steps.samples.outputs.ready == 'true'
+        run: |
+          set -uo pipefail
+          mkdir -p work
+          PREVIOUS=basalt/data/block_palette.nbt
+          if [ -f latest.txt ] && [ -f "versions/$(cat latest.txt)/block_palette.nbt" ]; then PREVIOUS="versions/$(cat latest.txt)/block_palette.nbt"; fi
+          echo "Palette précédente : $PREVIOUS"
+          basalt/target/release/basalt gen-palette mojang-blocks.json "$PREVIOUS" work/block_palette.nbt | tee work/report.txt
+          CODE=${PIPESTATUS[0]}
+          echo "code=$CODE" >> "$GITHUB_OUTPUT"
+          [ "$CODE" = 0 ] || [ "$CODE" = 3 ]
+
+      - name: Serveur officiel
+        if: steps.samples.outputs.ready == 'true'
+        env:
+          URL: ${{ steps.check.outputs.url }}
+        run: |
+          set -euo pipefail
+          # (en le téléchargeant, on accepte le CLUF de Minecraft : https://www.minecraft.net/eula)
+          curl -sSfL --proto '=https' -A "Mozilla/5.0" -o bds.zip "$URL"
+          mkdir -p bds && unzip -qo bds.zip -d bds && rm -f bds.zip
+          chmod +x bds/bedrock_server
+
+      - name: Capture des paquets
+        id: capture
+        if: steps.samples.outputs.ready == 'true'
+        continue-on-error: true
+        env:
+          VERSION: ${{ steps.check.outputs.version }}
+        run: |
+          GAME=$(echo "$VERSION" | cut -d. -f1-3)
+          scripts/capture.sh bds basalt/target/release/basalt work "$GAME"
+
+      - name: Journaux de la capture
+        if: always() && steps.samples.outputs.ready == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: journaux-${{ steps.check.outputs.version }}
+          path: work/logs/
+          retention-days: 14
+
+      - name: Rangement et publication
+        if: steps.samples.outputs.ready == 'true'
+        env:
+          VERSION: ${{ steps.check.outputs.version }}
+          TAG: ${{ steps.samples.outputs.tag }}
+          CODE: ${{ steps.palette.outputs.code }}
+        run: |
+          set -euo pipefail
+          scripts/assemble.sh "$VERSION" work "$CODE" "$TAG"
+          git config user.name "basalt-data"
+          git config user.email "basalt-data@users.noreply.github.com"
+          git add versions latest.txt
+          git commit -m "Données de Minecraft Bedrock $VERSION"
+          git push
+
+      - name: Ticket sur Basalt
+        if: steps.samples.outputs.ready == 'true' && env.BASALT_TOKEN != ''
+        env:
+          GH_TOKEN: ${{ secrets.BASALT_TOKEN }}
+          VERSION: ${{ steps.check.outputs.version }}
+          CAPTURE: ${{ steps.capture.outcome }}
+        run: |
+          set -euo pipefail
+          M="versions/$VERSION/manifest.json"
+          BODY=$(printf 'Le serveur officiel **%s** est sorti. Données : https://github.com/%s/tree/main/versions/%s\n\n```json\n%s\n```\n\nCapture : %s\n\n<details><summary>Palette</summary>\n\n```\n%s\n```\n</details>' \
+            "$VERSION" "$GITHUB_REPOSITORY" "$VERSION" "$(cat "$M")" "$CAPTURE" "$(cat "versions/$VERSION/report.txt" 2>/dev/null | head -n 60)")
+          gh issue create -R BasaltMCBE/basalt --title "Minecraft Bedrock $VERSION : nouvelles données" --body "$BODY"
