@@ -4,5 +4,6 @@
   "bedrock_samples": "v1.26.60.5",
   "palette": "ok",
   "packets": 12,
-  "generated": "2026-11-28T22:02:09Z"
+  "files": ["biome_definitions.bin","add_item_actor.bin","actor_identifiers.bin","level_sound_event.bin","start_game.bin","move_player.bin","available_commands.bin","add_actor.bin","item_registry.bin","trim_data.bin","crafting_data.bin","creative_content.bin"],
+  "generated": "2026-11-28T22:10:42Z"
 }
