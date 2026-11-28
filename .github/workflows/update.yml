@@ -33,7 +33,7 @@ jobs:
         id: check
         env:
           FORCE: ${{ inputs.force || 'false' }}
-        run: scripts/check.sh
+        run: bash scripts/check.sh
 
       - name: Liste des blocs de Mojang (bedrock-samples)
         id: samples
@@ -118,7 +118,7 @@ jobs:
           VERSION: ${{ steps.check.outputs.version }}
         run: |
           GAME=$(echo "$VERSION" | cut -d. -f1-3)
-          scripts/capture.sh bds basalt/target/release/basalt work "$GAME"
+          bash scripts/capture.sh bds basalt/target/release/basalt work "$GAME"
 
       - name: Journaux de la capture
         if: always() && steps.samples.outputs.ready == 'true'
@@ -136,7 +136,7 @@ jobs:
           CODE: ${{ steps.palette.outputs.code }}
         run: |
           set -euo pipefail
-          scripts/assemble.sh "$VERSION" work "$CODE" "$TAG"
+          bash scripts/assemble.sh "$VERSION" work "$CODE" "$TAG"
           git config user.name "basalt-data"
           git config user.email "basalt-data@users.noreply.github.com"
           git add versions latest.txt
