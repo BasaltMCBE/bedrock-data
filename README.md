@@ -14,7 +14,9 @@ dans `versions/<version>/`.
 | `manifest.json` | Version du serveur, protocole, version de bedrock-samples utilisée, état de la palette (`ok`, `a-verifier`), nombre de paquets. |
 | `report.txt` | Rapport de `gen-palette` : blocs nouveaux, blocs gardés, états à vérifier. |
 
-`latest.txt` donne la dernière version rangée.
+`latest.txt` donne la dernière version rangée ; `index.json`, la dernière version et, pour
+chaque protocole, la version la plus récente qui a des paquets (c'est ce que lit Basalt). Le
+manifeste liste les fichiers de `packets/` (`files`).
 
 **`palette: a-verifier`** : un bloc nouveau a un état dont toutes les valeurs de la liste de
 Mojang ont été prises. Cette liste est parfois plus large que ce que le bloc accepte (l'âge va
