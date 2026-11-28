@@ -10,6 +10,9 @@ mkdir -p "$WORK/data" "$WORK/logs"
 cd "$BDS"
 set_prop() { if grep -q "^$1=" server.properties; then sed -i "s|^$1=.*|$1=$2|" server.properties; else echo "$1=$2" >> server.properties; fi; }
 set_prop online-mode false
+# (sans authentification, le serveur refuse de démarrer avec une liste blanche)
+set_prop allow-list false
+set_prop white-list false
 set_prop transport raknet
 set_prop server-port 19132
 set_prop level-type FLAT
@@ -23,7 +26,7 @@ mkfifo console.in
 exec 3<>console.in
 LD_LIBRARY_PATH=. ./bedrock_server < console.in > bds.log 2>&1 &
 BDS_PID=$!
-cleanup() { echo stop >&3 2>/dev/null || true; sleep 5; kill "$BDS_PID" 2>/dev/null || true; exec 3>&-; rm -f "$BDS/console.in"; }
+cleanup() { echo stop >&3 2>/dev/null || true; sleep 5; kill "$BDS_PID" 2>/dev/null || true; exec 3>&-; rm -f "$BDS/console.in"; cp "$BDS/bds.log" "$WORK/logs/bds.log" 2>/dev/null || true; }
 trap cleanup EXIT
 for _ in $(seq 1 120); do grep -q "Server started" bds.log && break; sleep 1; done
 grep -q "Server started" bds.log || { echo "Le serveur officiel n'a pas démarré" >&2; tail -n 40 bds.log >&2; exit 1; }
@@ -43,4 +46,5 @@ say "execute as @a in overworld run tp @s 6 -59 6" 6
 say "summon boat 6 -59 6"
 say "ride @a start_riding @e[type=boat,c=1]"
 wait "$CAP_PID" || true
-cp bds.log "$WORK/logs/bds.log"
+# (sans paquets, la capture a échoué : la version n'est pas rangée, nouvel essai à l'heure suivante)
+ls "$WORK"/data/*/packets/item_registry* >/dev/null 2>&1 || { echo "Capture sans résultat" >&2; exit 1; }

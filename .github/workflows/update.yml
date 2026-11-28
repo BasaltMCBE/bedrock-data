@@ -113,7 +113,6 @@ jobs:
       - name: Capture des paquets
         id: capture
         if: steps.samples.outputs.ready == 'true'
-        continue-on-error: true
         env:
           VERSION: ${{ steps.check.outputs.version }}
         run: |
