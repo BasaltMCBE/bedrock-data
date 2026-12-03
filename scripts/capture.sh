@@ -31,7 +31,11 @@ trap cleanup EXIT
 for _ in $(seq 1 120); do grep -q "Server started" bds.log && break; sleep 1; done
 grep -q "Server started" bds.log || { echo "Le serveur officiel n'a pas démarré" >&2; tail -n 40 bds.log >&2; exit 1; }
 say() { echo "$1" >&3; echo "  BDS> $1"; sleep "${2:-3}"; }
-( cd "$WORK" && "$BASALT" capture 127.0.0.1 19132 --synthetic "$GAME" ) &
+# (depuis la 1.27, le serveur n'écoute plus qu'en IPv6 : « Accepting clients on [::]:19132 »)
+HOST=127.0.0.1
+if grep -q 'Accepting clients on \[::\]' bds.log; then HOST=::1; fi
+echo "Adresse du serveur officiel : $HOST"
+( cd "$WORK" && "$BASALT" capture "$HOST" 19132 --synthetic "$GAME" ) &
 CAP_PID=$!
 # Le témoin entre (8 s), puis le joueur de capture : on lui laisse le temps d'arriver
 sleep 25
