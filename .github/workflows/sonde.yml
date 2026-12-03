@@ -6,6 +6,7 @@ on:
     paths: [.github/workflows/sonde.yml, scripts/capture.sh, 'scripts/sonde_offer*.sdp']
 jobs:
   http:
+    if: false
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -35,7 +36,6 @@ jobs:
           done; done
           echo "=== journal"; grep -v '^\s*$' bds.log | tail -n 25
   essai:
-    if: false
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
