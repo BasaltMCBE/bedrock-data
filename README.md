@@ -2,8 +2,9 @@
 
 Données de Minecraft Bedrock pour [Basalt](https://github.com/BasaltMCBE/basalt), mises à jour
 toutes seules : chaque heure, une tâche GitHub regarde si Mojang a publié une nouvelle version
-du serveur officiel (Bedrock Dedicated Server). Si oui, elle produit ses données et les range
-dans `versions/<version>/`.
+du serveur officiel (Bedrock Dedicated Server), stable ou préversion. Si oui, elle produit ses
+données et les range dans `versions/<version>/`. [VERSIONS.md](VERSIONS.md) liste les versions
+rangées.
 
 ## Contenu d'une version
 
@@ -11,12 +12,22 @@ dans `versions/<version>/`.
 |---|---|
 | `block_palette.nbt` | Produit par `basalt gen-palette` à partir de la liste des blocs que Mojang publie dans [bedrock-samples](https://github.com/Mojang/bedrock-samples) (`metadata/vanilladata_modules/mojang-blocks.json`). Identifiants calculés comme le jeu (FNV-1a). |
 | `packets/` | Paquets envoyés par le serveur officiel à un joueur qui entre (objets, recettes, inventaire créatif, biomes, entités…), relevés par `basalt capture` avec un joueur fabriqué. |
-| `manifest.json` | Version du serveur, protocole, version de bedrock-samples utilisée, état de la palette (`ok`, `a-verifier`), nombre de paquets. |
+| `data/` | Les fichiers de `data/` de Basalt, tirés des paquets par `scripts/derive.py` : `item_palette.json` et `item_components.nbt` (liste des objets), `recipes.json` (recettes et alambic), `entity_identifiers.nbt` (entités), `biome_definitions.nbt` (biomes et étiquettes), `block_id_to_item_id_map.json` (bloc → objet), `block_properties_table.json` (dureté, résistance, lumière…). `derive.txt` : le rapport. |
+| `manifest.json` | Version du serveur, canal (`stable`, `preview`), protocole, version de bedrock-samples utilisée, état de la palette et des données (`ok`, `a-verifier`), paquets (`files`) et fichiers de données (`data_files`). |
 | `report.txt` | Rapport de `gen-palette` : blocs nouveaux, blocs gardés, états à vérifier. |
 
-`latest.txt` donne la dernière version rangée ; `index.json`, la dernière version et, pour
-chaque protocole, la version la plus récente qui a des paquets (c'est ce que lit Basalt). Le
-manifeste liste les fichiers de `packets/` (`files`).
+`latest.txt` donne la dernière version stable rangée. `index.json` (c'est ce que lit Basalt)
+donne la dernière version stable (`latest`) et la dernière préversion (`latest_preview`), et
+pour chaque protocole : la version la plus récente qui a des paquets (`protocols`), celle qui a
+des fichiers de données (`data`), son nom affiché (`names`) ; `previews` liste les protocoles
+qui ne sont connus que par une préversion. Une version stable l'emporte sur une préversion du
+même protocole.
+
+**`data: a-verifier`** : les propriétés d'un bloc nouveau (dureté, résistance, lumière…) ne
+sont pas dans les paquets : elles sont prises sur un bloc connu de la même famille (même fin de
+nom : `_planks`, `_door`…), et `derive.txt` les liste. Les biomes sont retrouvés d'après la
+forme de leur en-tête ; si ce n'est pas possible, le fichier de la version précédente est
+gardé et le rapport le dit.
 
 **`palette: a-verifier`** : un bloc nouveau a un état dont toutes les valeurs de la liste de
 Mojang ont été prises. Cette liste est parfois plus large que ce que le bloc accepte (l'âge va
@@ -32,7 +43,15 @@ gardés.
 ## Lancer la tâche à la main
 
 Onglet **Actions** > « Données du jeu » > **Run workflow** (case *force* pour refaire la
-dernière version).
+dernière version ; *basalt_ref* : branche de Basalt dont les outils sont compilés, `main` par
+défaut).
+
+Pour refaire les fichiers de données d'une version déjà rangée, sans le serveur officiel :
+
+```sh
+python3 scripts/derive.py versions/<v>/packets versions/<v>/block_palette.nbt versions/<v>/data --previous <data/ de Basalt> --protocol <protocole>
+python3 scripts/index.py
+```
 
 Si le secret `BASALT_TOKEN` existe (jeton GitHub avec le droit d'ouvrir des tickets sur
 `BasaltMCBE/basalt`), chaque nouvelle version ouvre un ticket sur Basalt avec le résumé.

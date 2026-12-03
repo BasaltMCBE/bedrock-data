@@ -1,10 +1,14 @@
 #!/usr/bin/env bash
-# Range une version : versions/<version>/ avec la palette, les paquets capturés publiables et
-# manifest.json ; met à jour latest.txt.
-#   assemble.sh <version BDS> <dossier de travail> <code de gen-palette> <étiquette bedrock-samples>
+# Range une version : versions/<version>/ avec la palette, les paquets capturés publiables, les
+# fichiers de données tirés de ces paquets (data/) et manifest.json ; met à jour latest.txt
+# (versions stables), index.json et VERSIONS.md.
+#   assemble.sh <version BDS> <dossier de travail> <code de gen-palette> <étiquette bedrock-samples> [stable|preview] [data/ de Basalt]
 set -euo pipefail
-VERSION="$1"; WORK="$2"; PALETTE_CODE="$3"; SAMPLES="$4"
+VERSION="$1"; WORK="$2"; PALETTE_CODE="$3"; SAMPLES="$4"; CHANNEL="${5:-stable}"; BASALT_DATA="${6:-basalt/data}"
 DEST="versions/$VERSION"
+# Version précédente (la plus récente déjà rangée qui a des données), pour les propriétés des
+# blocs et pour ce qui ne pourrait pas être tiré des paquets
+PREVIOUS=$(python3 "$(dirname "$0")/previous.py" "$VERSION" data "$BASALT_DATA")
 rm -rf "$DEST"; mkdir -p "$DEST/packets"
 cp "$WORK/block_palette.nbt" "$DEST/block_palette.nbt"
 PROTOCOL=""
@@ -21,35 +25,38 @@ case "$PALETTE_CODE" in
     3) PALETTE="a-verifier" ;;
     *) PALETTE="echec" ;;
 esac
+# Fichiers de données (objets, recettes, entités, biomes, blocs) tirés des paquets
+DATA="absent"
+DATA_FILES=""
+if [ -f "$DEST/packets/item_registry.bin" ]; then
+    set +e
+    python3 "$(dirname "$0")/derive.py" "$DEST/packets" "$DEST/block_palette.nbt" "$DEST/data" --previous "$PREVIOUS" --protocol "$PROTOCOL"
+    DERIVE=$?
+    set -e
+    case "$DERIVE" in
+        0) DATA="ok" ;;
+        3) DATA="a-verifier" ;;
+        *) DATA="echec"; rm -rf "$DEST/data" ;;
+    esac
+    if [ -d "$DEST/data" ]; then
+        DATA_FILES=$(find "$DEST/data" -type f ! -name derive.txt -printf '"%f",' | sort | sed 's/,$//')
+    fi
+fi
 cat > "$DEST/manifest.json" <<JSON
 {
   "bds": "$VERSION",
+  "channel": "$CHANNEL",
   "protocol": "${PROTOCOL}",
   "bedrock_samples": "$SAMPLES",
   "palette": "$PALETTE",
+  "data": "$DATA",
   "packets": $COUNT,
   "files": [$FILES],
+  "data_files": [$DATA_FILES],
   "generated": "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 }
 JSON
 cp "$WORK/report.txt" "$DEST/report.txt" 2>/dev/null || true
-echo "$VERSION" > latest.txt
-# Index pour Basalt : la dernière version et, pour chaque protocole, sa version la plus récente
-python3 - <<'PY'
-import json, os
-versions = {}
-for v in os.listdir("versions"):
-    try:
-        m = json.load(open(os.path.join("versions", v, "manifest.json")))
-    except Exception:
-        continue
-    if m.get("protocol") and m.get("packets", 0) > 0:
-        versions[v] = m
-key = lambda v: [int(x) for x in v.split(".")]
-protocols = {}
-for v in sorted(versions, key=key):
-    protocols[versions[v]["protocol"]] = v
-latest = max(versions, key=key) if versions else None
-json.dump({"latest": latest, "protocols": protocols}, open("index.json", "w"), indent=2)
-PY
-echo "Version $VERSION rangée : protocole ${PROTOCOL:-?}, palette $PALETTE, $COUNT paquets"
+if [ "$CHANNEL" = stable ]; then echo "$VERSION" > latest.txt; fi
+python3 "$(dirname "$0")/index.py"
+echo "Version $VERSION ($CHANNEL) rangée : protocole ${PROTOCOL:-?}, palette $PALETTE, données $DATA, $COUNT paquets"
