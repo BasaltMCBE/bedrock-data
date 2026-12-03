@@ -3,7 +3,7 @@ name: Sonde 1.27
 on:
   push:
     branches: [claude/project-thread-9vy93o]
-    paths: [.github/workflows/sonde.yml, scripts/capture.sh, scripts/sonde_offer.sdp]
+    paths: [.github/workflows/sonde.yml, scripts/capture.sh, 'scripts/sonde_offer*.sdp']
 jobs:
   http:
     runs-on: ubuntu-24.04
@@ -28,11 +28,11 @@ jobs:
           sed -i 's/^online-mode=.*/online-mode=false/; s/^allow-list=.*/allow-list=false/' server.properties
           (sleep 80 | LD_LIBRARY_PATH=. timeout 85 ./bedrock_server > bds.log 2>&1 &)
           for i in $(seq 1 40); do grep -q "Server started" bds.log && break; sleep 1; done
-          echo "=== POST /v1/join/12345 (offre SDP)"
-          curl -sv -m 15 -X POST -H 'Content-Type: application/sdp' --data-binary @../scripts/sonde_offer.sdp http://127.0.0.1:19132/v1/join/12345 -o post.out 2>&1 | grep -E '^[<>*]' | head -40
-          echo "--- corps (octets)"; xxd post.out | head -40
-          for P in /v1/join/12345 /v1/join/12345/candidates /v1/join/12345/answer /v1/join/37 /v1/; do echo "=== GET $P"; curl -s -m 5 -i "http://127.0.0.1:19132$P" | head -c 600 | xxd | head -12; done
-          echo "=== POST JSON"; curl -s -m 8 -i -X POST -H 'Content-Type: application/json' -d '{"type":"offer"}' http://127.0.0.1:19132/v1/join/12345 | head -c 600 | xxd | head -12
+          for F in ../scripts/sonde_offer*.sdp; do for ID in 12345 9876543210123456789; do
+            echo "=== POST /v1/join/$ID $(basename $F)"
+            curl -s -m 15 -i -X POST -H 'Content-Type: application/sdp' --data-binary @$F http://127.0.0.1:19132/v1/join/$ID | tr -d '\r' | head -c 1500
+            echo
+          done; done
           echo "=== journal"; grep -v '^\s*$' bds.log | tail -n 25
   essai:
     if: false
