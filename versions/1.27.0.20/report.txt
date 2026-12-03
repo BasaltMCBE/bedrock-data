@@ -1,0 +1,36 @@
+Palette écrite dans work/block_palette.nbt : 1508 blocs, 25063 états
+Blocs nouveaux (28) : minecraft:brittle_ice, minecraft:calcite_double_slab, minecraft:calcite_pillar, minecraft:calcite_slab, minecraft:calcite_stairs, minecraft:calcite_wall, minecraft:chiseled_packed_ice, minecraft:chiseled_soulshale, minecraft:packed_ice_brick_double_slab, minecraft:packed_ice_brick_slab, minecraft:packed_ice_brick_stairs, minecraft:packed_ice_brick_wall, minecraft:packed_ice_bricks, minecraft:polished_calcite, minecraft:polished_calcite_brick_double_slab, minecraft:polished_calcite_brick_slab, minecraft:polished_calcite_brick_stairs, minecraft:polished_calcite_brick_wall, minecraft:polished_calcite_bricks, minecraft:polished_calcite_double_slab, minecraft:polished_calcite_slab, minecraft:polished_calcite_stairs, minecraft:polished_calcite_wall, minecraft:snow_brick_double_slab, minecraft:snow_brick_slab, minecraft:snow_brick_stairs, minecraft:snow_brick_wall, minecraft:snow_bricks
+Gardés de la palette précédente, absents de la liste (15) : minecraft:chalkboard, minecraft:client_request_placeholder_block, minecraft:deprecated_anvil, minecraft:deprecated_purpur_block_1, minecraft:deprecated_purpur_block_2, minecraft:disc_press, minecraft:end_gateway, minecraft:glowingobsidian, minecraft:info_update, minecraft:info_update2, minecraft:invisible_bedrock, minecraft:moving_block, minecraft:netherreactor, minecraft:reserved6, minecraft:stonecutter
+À vérifier : états de blocs nouveaux pris avec toutes les valeurs de la liste (32) :
+  minecraft:brittle_ice : age
+  minecraft:calcite_pillar : pillar_axis
+  minecraft:calcite_stairs : minecraft:corner
+  minecraft:calcite_stairs : weirdo_direction
+  minecraft:calcite_wall : wall_connection_type_east
+  minecraft:calcite_wall : wall_connection_type_north
+  minecraft:calcite_wall : wall_connection_type_south
+  minecraft:calcite_wall : wall_connection_type_west
+  minecraft:packed_ice_brick_stairs : minecraft:corner
+  minecraft:packed_ice_brick_stairs : weirdo_direction
+  minecraft:packed_ice_brick_wall : wall_connection_type_east
+  minecraft:packed_ice_brick_wall : wall_connection_type_north
+  minecraft:packed_ice_brick_wall : wall_connection_type_south
+  minecraft:packed_ice_brick_wall : wall_connection_type_west
+  minecraft:polished_calcite_brick_stairs : minecraft:corner
+  minecraft:polished_calcite_brick_stairs : weirdo_direction
+  minecraft:polished_calcite_brick_wall : wall_connection_type_east
+  minecraft:polished_calcite_brick_wall : wall_connection_type_north
+  minecraft:polished_calcite_brick_wall : wall_connection_type_south
+  minecraft:polished_calcite_brick_wall : wall_connection_type_west
+  minecraft:polished_calcite_stairs : minecraft:corner
+  minecraft:polished_calcite_stairs : weirdo_direction
+  minecraft:polished_calcite_wall : wall_connection_type_east
+  minecraft:polished_calcite_wall : wall_connection_type_north
+  minecraft:polished_calcite_wall : wall_connection_type_south
+  minecraft:polished_calcite_wall : wall_connection_type_west
+  minecraft:snow_brick_stairs : minecraft:corner
+  minecraft:snow_brick_stairs : weirdo_direction
+  minecraft:snow_brick_wall : wall_connection_type_east
+  minecraft:snow_brick_wall : wall_connection_type_north
+  minecraft:snow_brick_wall : wall_connection_type_south
+  minecraft:snow_brick_wall : wall_connection_type_west

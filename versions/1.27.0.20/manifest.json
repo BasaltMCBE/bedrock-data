@@ -1,0 +1,12 @@
+{
+  "bds": "1.27.0.20",
+  "channel": "preview",
+  "protocol": "2269",
+  "bedrock_samples": "v1.27.0.20-preview",
+  "palette": "a-verifier",
+  "data": "a-verifier",
+  "packets": 12,
+  "files": ["actor_identifiers.bin","available_commands.bin","move_player.bin","creative_content.bin","add_item_actor.bin","crafting_data.bin","item_registry.bin","biome_definitions.bin","level_sound_event.bin","start_game.bin","trim_data.bin","add_actor.bin"],
+  "data_files": ["recipes.json","item_components.nbt","entity_identifiers.nbt","block_id_to_item_id_map.json","block_properties_table.json","biome_definitions.nbt","item_palette.json"],
+  "generated": "2026-12-03T19:56:47Z"
+}
