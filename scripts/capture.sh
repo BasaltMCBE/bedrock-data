@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Capture des paquets auprès du serveur officiel, sans personne au clavier.
 #   capture.sh <dossier du BDS> <programme basalt> <dossier de travail> <version du jeu>
-# Le BDS est réglé pour la capture (online-mode=false, RakNet), lancé avec une console dont
+# Le BDS est réglé pour la capture (online-mode=false ; RakNet jusqu'à la 1.26, NetherNet par
+# signalisation locale ensuite), lancé avec une console dont
 # ce script tape les commandes que l'outil demande ; l'outil écrit dans
 # <travail>/data/<protocole>/packets/.
 set -euo pipefail
@@ -13,7 +14,10 @@ set_prop online-mode false
 # (sans authentification, le serveur refuse de démarrer avec une liste blanche)
 set_prop allow-list false
 set_prop white-list false
-set_prop transport raknet
+# Jusqu'à la 1.26, le réglage « transport » existe et RakNet est demandé. En 1.27 il a disparu
+# du fichier : NetherNet par signalisation locale (GET/POST /v1/join sur le port TCP) est le
+# seul accès sans compte, et transport=raknet y coupe toute écoute.
+if grep -q '^transport=' server.properties; then set_prop transport raknet; fi
 set_prop server-port 19132
 set_prop level-type FLAT
 set_prop gamemode creative
@@ -31,9 +35,10 @@ trap cleanup EXIT
 for _ in $(seq 1 120); do grep -q "Server started" bds.log && break; sleep 1; done
 grep -q "Server started" bds.log || { echo "Le serveur officiel n'a pas démarré" >&2; tail -n 40 bds.log >&2; exit 1; }
 say() { echo "$1" >&3; echo "  BDS> $1"; sleep "${2:-3}"; }
-# (depuis la 1.27, le serveur n'écoute plus qu'en IPv6 : « Accepting clients on [::]:19132 »)
+# (1.27 et après, NetherNet : « Accepting clients on [::]:19132 ». La liaison WebRTC passe par
+# l'adresse de la machine plutôt que par la boucle locale, que le serveur n'annonce pas)
 HOST=127.0.0.1
-if grep -q 'Accepting clients on \[::\]' bds.log; then HOST=::1; fi
+if grep -q 'Accepting clients on' bds.log; then HOST=$(hostname -I 2>/dev/null | awk '{print $1}'); HOST=${HOST:-127.0.0.1}; fi
 echo "Adresse du serveur officiel : $HOST"
 ( cd "$WORK" && "$BASALT" capture "$HOST" 19132 --synthetic "$GAME" ) &
 CAP_PID=$!
