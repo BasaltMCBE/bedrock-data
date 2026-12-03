@@ -17,11 +17,11 @@ jobs:
           URL=$(sed -n 's/^url=//p' out.txt | tr -d '\r')
           curl -sSfL -A "Mozilla/5.0" -o bds.zip "$URL"; mkdir bds; unzip -qo bds.zip -d bds; cd bds; chmod +x bedrock_server
           echo "=== server.properties d'origine"; grep -vE '^\s*#|^\s*$' server.properties
-          echo "=== chaînes du programme"; strings bedrock_server | grep -iE '^transport|nethernet|raknet|/v1/join|signaling|webrtc|server-udp-ports|server-portv6|enable-lan' | sort -u | head -80
+          echo "=== chaînes du programme"; strings bedrock_server | grep -iE '^transport|nethernet|raknet|/v1/join|signaling|webrtc|server-udp-ports|server-portv6|enable-lan' | awk 'length < 90' | grep -v '/mnt/vss' | sort -u | head -80 || true
           for T in default raknet nethernet; do
             echo "################ transport=$T"
             cp server.properties.orig server.properties 2>/dev/null || cp server.properties server.properties.orig
-            sed -i 's/^online-mode=.*/online-mode=false/' server.properties
+            sed -i 's/^online-mode=.*/online-mode=false/; s/^allow-list=.*/allow-list=false/' server.properties
             if [ "$T" != default ]; then if grep -q '^transport=' server.properties; then sed -i "s/^transport=.*/transport=$T/" server.properties; else echo "transport=$T" >> server.properties; fi; fi
             rm -rf worlds
             (sleep 44 | LD_LIBRARY_PATH=. timeout 45 ./bedrock_server > bds-$T.log 2>&1 &)
