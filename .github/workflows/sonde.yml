@@ -1,36 +1,60 @@
-# Sonde temporaire : comment le serveur officiel 1.27 (préversion) accepte-t-il les joueurs ?
+# Temporaire : essai de la capture NetherNet sur la préversion 1.27 (sans publication).
 name: Sonde 1.27
 on:
   push:
     branches: [claude/project-thread-9vy93o]
-    paths: [.github/workflows/sonde.yml, scripts/sonde_ping.py]
+    paths: [.github/workflows/sonde.yml, scripts/capture.sh]
 jobs:
-  sonde:
+  essai:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
-      - name: Sonde
+      - name: Préversion
+        id: check
+        env: { FORCE: "true", CHANNEL: preview }
+        run: bash scripts/check.sh
+      - name: Liste des blocs
+        id: samples
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BDS: ${{ steps.check.outputs.version }}
+        run: bash scripts/samples.sh "$BDS" preview
+      - uses: actions/checkout@v4
+        with: { repository: BasaltMCBE/basalt, ref: claude/project-thread-9vy93o, path: basalt }
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            basalt/target
+          key: basalt-${{ runner.os }}-${{ hashFiles('basalt/Cargo.lock') }}
+      - run: cargo build --release --manifest-path basalt/Cargo.toml
+      - name: Palette
+        id: palette
+        env: { VERSION: "${{ steps.check.outputs.version }}" }
         run: |
-          set -x
-          CHANNEL=preview GITHUB_OUTPUT=out.txt bash scripts/check.sh; cat -A out.txt
-          URL=$(sed -n 's/^url=//p' out.txt | tr -d '\r')
-          curl -sSfL -A "Mozilla/5.0" -o bds.zip "$URL"; mkdir bds; unzip -qo bds.zip -d bds; cd bds; chmod +x bedrock_server
-          echo "=== server.properties d'origine"; grep -vE '^\s*#|^\s*$' server.properties
-          echo "=== chaînes du programme"; strings bedrock_server | grep -iE '^transport|nethernet|raknet|/v1/join|signaling|webrtc|server-udp-ports|server-portv6|enable-lan' | awk 'length < 90' | grep -v '/mnt/vss' | sort -u | head -80 || true
-          for T in default raknet nethernet; do
-            echo "################ transport=$T"
-            cp server.properties.orig server.properties 2>/dev/null || cp server.properties server.properties.orig
-            sed -i 's/^online-mode=.*/online-mode=false/; s/^allow-list=.*/allow-list=false/' server.properties
-            if [ "$T" != default ]; then if grep -q '^transport=' server.properties; then sed -i "s/^transport=.*/transport=$T/" server.properties; else echo "transport=$T" >> server.properties; fi; fi
-            rm -rf worlds
-            (sleep 44 | LD_LIBRARY_PATH=. timeout 45 ./bedrock_server > bds-$T.log 2>&1 &)
-            for i in $(seq 1 40); do grep -q "Server started" bds-$T.log && break; sleep 1; done
-            sleep 3
-            echo "--- journal"; grep -v "^\s*$" bds-$T.log | grep -vi telemetry | head -40
-            echo "--- ports"; sudo ss -lntup | grep -i bedrock || sudo ss -lntup
-            echo "--- GET /v1/join (TCP 19132)"; curl -sv -m 5 http://127.0.0.1:19132/v1/join 2>&1 | tail -20
-            echo "--- ping RakNet (UDP 19132, 127.0.0.1 et ::1)"
-            python3 ../scripts/sonde_ping.py
-            sleep 45
-          done
+          set +e -uo pipefail
+          mkdir -p work
+          PREVIOUS=$(python3 scripts/previous.py "$VERSION" block_palette.nbt basalt/data/block_palette.nbt)
+          basalt/target/release/basalt gen-palette mojang-blocks.json "$PREVIOUS" work/block_palette.nbt | tail -n 5
+          echo "code=${PIPESTATUS[0]}" >> "$GITHUB_OUTPUT"
+      - name: Serveur officiel
+        env: { URL: "${{ steps.check.outputs.url }}" }
+        run: |
+          curl -sSfL -A "Mozilla/5.0" -o bds.zip "$URL"; mkdir -p bds && unzip -qo bds.zip -d bds; chmod +x bds/bedrock_server
+      - name: Capture
+        env: { VERSION: "${{ steps.check.outputs.version }}" }
+        run: |
+          GAME=$(echo "$VERSION" | cut -d. -f1-3)
+          bash scripts/capture.sh bds basalt/target/release/basalt work "$GAME"
+      - name: Journal de la capture
+        if: always()
+        run: grep -vE '^\s*$' work/logs/*.txt work/logs/*.log 2>/dev/null | grep -iE 'nethernet|webrtc|protocole|login|erreur|error|refus|capture|réussie|paquets reçus|liaison' | head -n 80 || true
+      - name: Données tirées
+        env: { VERSION: "${{ steps.check.outputs.version }}" }
+        run: |
+          ls work/data/*/packets/
+          P=$(ls -d work/data/*/packets | head -n 1)
+          python3 scripts/derive.py "$P" work/block_palette.nbt work/derived --protocol "$(basename "$(dirname "$P")")" || echo "code $?"
+          cat work/derived/derive.txt; ls -la work/derived
