@@ -80,7 +80,7 @@ jobs:
           bash scripts/capture.sh bds basalt/target/release/basalt work "$GAME"
       - name: Journal de la capture
         if: always()
-        run: grep -vE '^\s*$' work/logs/*.txt work/logs/*.log 2>/dev/null | grep -iE 'nethernet|webrtc|protocole|login|erreur|error|refus|capture|réussie|paquets reçus|liaison' | head -n 80 || true
+        run: grep -vE '^\s*$' work/logs/*.txt work/logs/*.log 2>/dev/null | grep -iE 'sonde|nethernet|webrtc|protocole|login|erreur|error|refus|capture|réussie|paquets reçus|liaison' | head -n 80 || true
       - name: Données tirées
         env: { VERSION: "${{ steps.check.outputs.version }}" }
         run: |
