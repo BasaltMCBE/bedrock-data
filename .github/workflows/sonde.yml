@@ -1,0 +1,36 @@
+# Sonde temporaire : comment le serveur officiel 1.27 (préversion) accepte-t-il les joueurs ?
+name: Sonde 1.27
+on:
+  push:
+    branches: [claude/project-thread-9vy93o]
+    paths: [.github/workflows/sonde.yml, scripts/sonde_ping.py]
+jobs:
+  sonde:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sonde
+        run: |
+          set -x
+          CHANNEL=preview bash scripts/check.sh | tee out.txt
+          URL=$(sed -n 's/^url=//p' out.txt)
+          curl -sSfL -A "Mozilla/5.0" -o bds.zip "$URL"; mkdir bds; unzip -qo bds.zip -d bds; cd bds; chmod +x bedrock_server
+          echo "=== server.properties d'origine"; grep -vE '^\s*#|^\s*$' server.properties
+          echo "=== chaînes du programme"; strings bedrock_server | grep -iE '^transport|nethernet|raknet|/v1/join|signaling|webrtc|server-udp-ports|server-portv6|enable-lan' | sort -u | head -80
+          for T in default raknet nethernet; do
+            echo "################ transport=$T"
+            cp server.properties.orig server.properties 2>/dev/null || cp server.properties server.properties.orig
+            sed -i 's/^online-mode=.*/online-mode=false/' server.properties
+            if [ "$T" != default ]; then if grep -q '^transport=' server.properties; then sed -i "s/^transport=.*/transport=$T/" server.properties; else echo "transport=$T" >> server.properties; fi; fi
+            rm -rf worlds
+            (LD_LIBRARY_PATH=. timeout 45 ./bedrock_server < /dev/null > bds-$T.log 2>&1 &)
+            for i in $(seq 1 40); do grep -q "Server started" bds-$T.log && break; sleep 1; done
+            sleep 3
+            echo "--- journal"; grep -v "^\s*$" bds-$T.log | grep -vi telemetry | head -40
+            echo "--- ports"; sudo ss -lntup | grep -i bedrock || sudo ss -lntup
+            echo "--- GET /v1/join (TCP 19132)"; curl -sv -m 5 http://127.0.0.1:19132/v1/join 2>&1 | tail -20
+            echo "--- ping RakNet (UDP 19132, 127.0.0.1 et ::1)"
+            python3 ../scripts/sonde_ping.py
+            sleep 45
+          done
