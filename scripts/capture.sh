@@ -47,4 +47,12 @@ say "summon boat 6 -59 6"
 say "ride @a start_riding @e[type=boat,c=1]"
 wait "$CAP_PID" || true
 # (sans paquets, la capture a échoué : la version n'est pas rangée, nouvel essai à l'heure suivante)
-ls "$WORK"/data/*/packets/item_registry* >/dev/null 2>&1 || { echo "Capture sans résultat" >&2; exit 1; }
+if ! ls "$WORK"/data/*/packets/item_registry* >/dev/null 2>&1; then
+    echo "Capture sans résultat" >&2
+    # (pour comprendre : réglages réseau du serveur officiel et fin de son journal)
+    echo "--- server.properties (réseau)" >&2
+    grep -iE 'transport|port|online|nethernet|raknet|compression' server.properties >&2 || true
+    echo "--- bds.log" >&2
+    tail -n 60 bds.log >&2 || true
+    exit 1
+fi
