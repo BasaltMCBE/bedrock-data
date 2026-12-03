@@ -6,7 +6,7 @@
   "palette": "ok",
   "data": "ok",
   "packets": 12,
-  "files": ["trim_data.bin","add_item_actor.bin","creative_content.bin","add_actor.bin","level_sound_event.bin","item_registry.bin","biome_definitions.bin","crafting_data.bin","available_commands.bin","actor_identifiers.bin","start_game.bin","move_player.bin"],
-  "data_files": ["item_palette.json","block_id_to_item_id_map.json","item_components.nbt","entity_identifiers.nbt","recipes.json","biome_definitions.nbt","block_properties_table.json"],
-  "generated": "2026-11-28T22:10:42Z"
+  "files": ["actor_identifiers.bin","crafting_data.bin","item_registry.bin","add_actor.bin","trim_data.bin","available_commands.bin","level_sound_event.bin","move_player.bin","biome_definitions.bin","start_game.bin","add_item_actor.bin","creative_content.bin"],
+  "data_files": ["biome_definitions.nbt","entity_identifiers.nbt","item_components.nbt","item_palette.json","recipes.json","block_properties_table.json","block_id_to_item_id_map.json"],
+  "generated": "2026-12-03T09:28:02Z"
 }
