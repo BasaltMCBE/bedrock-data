@@ -84,7 +84,8 @@ jobs:
         env:
           VERSION: ${{ steps.check.outputs.version }}
         run: |
-          set -uo pipefail
+          # (« bash -e » par défaut : le code 3, « à vérifier », arrêterait l'étape avant d'être lu)
+          set +e -uo pipefail
           mkdir -p work
           # Palette précédente : la plus récente rangée avant cette version (stable ou préversion),
           # sinon celle de Basalt
