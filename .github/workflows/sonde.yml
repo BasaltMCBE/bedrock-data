@@ -3,9 +3,39 @@ name: Sonde 1.27
 on:
   push:
     branches: [claude/project-thread-9vy93o]
-    paths: [.github/workflows/sonde.yml, scripts/capture.sh]
+    paths: [.github/workflows/sonde.yml, scripts/capture.sh, scripts/sonde_offer.sdp]
 jobs:
+  http:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - id: check
+        env: { FORCE: "true", CHANNEL: preview }
+        run: bash scripts/check.sh
+      - env: { URL: "${{ steps.check.outputs.url }}" }
+        run: |
+          curl -sSfL -A "Mozilla/5.0" -o bds.zip "$URL"; mkdir -p bds && unzip -qo bds.zip -d bds; chmod +x bds/bedrock_server
+      - name: Chaînes autour de la signalisation
+        run: |
+          cd bds
+          strings -n 4 bedrock_server | grep -nE '^/v1/|networkId|application/sdp|application/json|chunked|text/event-stream|Content-Type|Transfer-Encoding|local HTTP signaling|LocalSignal|HttpSignal|ConnectRequest|CONNECTREQUEST|CANDIDATEADD|CONNECTRESPONSE|connectionId|ConnectionId' | grep -v webrtc | awk 'length < 160' | head -n 120 || true
+          echo "=== voisinage de /v1/join"
+          strings -n 3 bedrock_server | grep -n -B 12 -A 12 '^Expected /v1/join' | awk 'length < 160' | head -n 80 || true
+      - name: Échange réel
+        run: |
+          cd bds
+          sed -i 's/^online-mode=.*/online-mode=false/; s/^allow-list=.*/allow-list=false/' server.properties
+          (sleep 80 | LD_LIBRARY_PATH=. timeout 85 ./bedrock_server > bds.log 2>&1 &)
+          for i in $(seq 1 40); do grep -q "Server started" bds.log && break; sleep 1; done
+          echo "=== POST /v1/join/12345 (offre SDP)"
+          curl -sv -m 15 -X POST -H 'Content-Type: application/sdp' --data-binary @../scripts/sonde_offer.sdp http://127.0.0.1:19132/v1/join/12345 -o post.out 2>&1 | grep -E '^[<>*]' | head -40
+          echo "--- corps (octets)"; xxd post.out | head -40
+          for P in /v1/join/12345 /v1/join/12345/candidates /v1/join/12345/answer /v1/join/37 /v1/; do echo "=== GET $P"; curl -s -m 5 -i "http://127.0.0.1:19132$P" | head -c 600 | xxd | head -12; done
+          echo "=== POST JSON"; curl -s -m 8 -i -X POST -H 'Content-Type: application/json' -d '{"type":"offer"}' http://127.0.0.1:19132/v1/join/12345 | head -c 600 | xxd | head -12
+          echo "=== journal"; grep -v '^\s*$' bds.log | tail -n 25
   essai:
+    if: false
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
