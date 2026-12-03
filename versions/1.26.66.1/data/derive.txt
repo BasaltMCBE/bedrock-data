@@ -1,0 +1,5 @@
+Objets : 2080 (dont 122 avec composants)
+Recettes : 4770, mélanges de l'alambic : 210 + 2
+Entités : 138
+Biomes : 89 (en-têtes retrouvés d'après leur forme)
+Blocs : 1480, propriétés devinées pour 0

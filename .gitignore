@@ -3,3 +3,4 @@ bds/
 basalt/
 mojang-blocks.json
 *.zip
+__pycache__/
