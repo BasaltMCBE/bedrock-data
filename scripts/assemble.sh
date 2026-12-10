@@ -57,6 +57,7 @@ cat > "$DEST/manifest.json" <<JSON
 }
 JSON
 cp "$WORK/report.txt" "$DEST/report.txt" 2>/dev/null || true
+cp "$WORK/packets-check.txt" "$DEST/packets-check.txt" 2>/dev/null || true
 if [ "$CHANNEL" = stable ]; then echo "$VERSION" > latest.txt; fi
 python3 "$(dirname "$0")/index.py"
 echo "Version $VERSION ($CHANNEL) rangée : protocole ${PROTOCOL:-?}, palette $PALETTE, données $DATA, $COUNT paquets"
