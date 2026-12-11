@@ -15,6 +15,7 @@ rangées.
 | `data/` | Les fichiers de `data/` de Basalt, tirés des paquets par `scripts/derive.py` : `item_palette.json` et `item_components.nbt` (liste des objets), `recipes.json` (recettes et alambic), `entity_identifiers.nbt` (entités), `biome_definitions.nbt` (biomes et étiquettes), `block_id_to_item_id_map.json` (bloc → objet), `block_properties_table.json` (dureté, résistance, lumière…). `derive.txt` : le rapport. |
 | `manifest.json` | Version du serveur, canal (`stable`, `preview`), protocole, version de bedrock-samples utilisée, état de la palette et des données (`ok`, `a-verifier`), paquets (`files`) et fichiers de données (`data_files`). |
 | `report.txt` | Rapport de `gen-palette` : blocs nouveaux, blocs gardés, états à vérifier. |
+| `packets-check.txt` | Résultat de `basalt check-packets` : les paquets que Basalt écrit lui-même (liste des commandes, sons, téléportation) ont-ils gardé leur disposition ? `!!` : à décrire dans `versions.rs` de Basalt (voir [MISE-A-JOUR.md](https://github.com/BasaltMCBE/basalt/blob/dev/docs/MISE-A-JOUR.md)). |
 
 `latest.txt` donne la dernière version stable rangée. `index.json` (c'est ce que lit Basalt)
 donne la dernière version stable (`latest`) et la dernière préversion (`latest_preview`), et

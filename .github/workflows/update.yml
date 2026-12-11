@@ -116,6 +116,27 @@ jobs:
           GAME=$(echo "$VERSION" | cut -d. -f1-3)
           bash scripts/capture.sh bds basalt/target/release/basalt work "$GAME"
 
+      # Les paquets que Basalt écrit lui-même ont-ils changé de disposition ? (basalt
+      # check-packets, voir docs/MISE-A-JOUR.md de Basalt). Ne bloque jamais la publication.
+      - name: Disposition des paquets
+        if: steps.samples.outputs.ready == 'true'
+        continue-on-error: true
+        run: |
+          BIN=basalt/target/release/basalt
+          DIR=$(find work/data -mindepth 2 -maxdepth 2 -type d -name packets | head -n 1 || true)
+          if [ -z "$DIR" ]; then
+            echo "Aucun paquet capturé." > work/packets-check.txt
+          elif grep -q "check-packets" "$BIN"; then
+            set +e
+            "$BIN" check-packets "$DIR" > work/packets-check.txt 2>&1
+            CODE=$?
+            set -e
+            if [ "$CODE" = 3 ]; then echo "À DÉCRIRE dans versions.rs de Basalt (voir docs/MISE-A-JOUR.md)" >> work/packets-check.txt; fi
+          else
+            echo "Cette version de Basalt n'a pas encore check-packets." > work/packets-check.txt
+          fi
+          cat work/packets-check.txt
+
       - name: Journaux de la capture
         if: always() && steps.samples.outputs.ready == 'true'
         uses: actions/upload-artifact@v4
@@ -153,6 +174,6 @@ jobs:
         run: |
           set -euo pipefail
           M="versions/$VERSION/manifest.json"
-          BODY=$(printf 'Le serveur officiel **%s** (%s) est sorti. Données : https://github.com/%s/tree/main/versions/%s\n\n```json\n%s\n```\n\nCapture : %s\n\n<details><summary>Palette</summary>\n\n```\n%s\n```\n</details>\n\n<details><summary>Données</summary>\n\n```\n%s\n```\n</details>' \
-            "$VERSION" "$CHANNEL" "$GITHUB_REPOSITORY" "$VERSION" "$(cat "$M")" "$CAPTURE" "$(cat "versions/$VERSION/report.txt" 2>/dev/null | head -n 60)" "$(cat "versions/$VERSION/data/derive.txt" 2>/dev/null | head -n 30)")
+          BODY=$(printf 'Le serveur officiel **%s** (%s) est sorti. Données : https://github.com/%s/tree/main/versions/%s\n\n```json\n%s\n```\n\nCapture : %s\n\n**Paquets** (`basalt check-packets`) :\n\n```\n%s\n```\n\n<details><summary>Palette</summary>\n\n```\n%s\n```\n</details>\n\n<details><summary>Données</summary>\n\n```\n%s\n```\n</details>' \
+            "$VERSION" "$CHANNEL" "$GITHUB_REPOSITORY" "$VERSION" "$(cat "$M")" "$CAPTURE" "$(cat "versions/$VERSION/packets-check.txt" 2>/dev/null || echo 'non vérifiés')" "$(cat "versions/$VERSION/report.txt" 2>/dev/null | head -n 60)" "$(cat "versions/$VERSION/data/derive.txt" 2>/dev/null | head -n 30)")
           gh issue create -R BasaltMCBE/basalt --title "Minecraft Bedrock $VERSION ($CHANNEL) : nouvelles données" --body "$BODY"
