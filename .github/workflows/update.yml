@@ -35,8 +35,11 @@ jobs:
       matrix:
         channel: [stable, preview]
     env:
-      # Jeton (facultatif) qui peut ouvrir des tickets sur BasaltMCBE/basalt
-      BASALT_TOKEN: ${{ secrets.BASALT_TOKEN }}
+      # Le jeton (facultatif) qui ouvre des tickets sur BasaltMCBE/basalt n'est donné qu'à
+      # l'étape « Ticket sur Basalt » : les autres étapes lancent le serveur officiel et des
+      # outils téléchargés, qui n'ont pas à le lire dans leur environnement. Ici, seulement
+      # s'il existe.
+      HAS_BASALT_TOKEN: ${{ secrets.BASALT_TOKEN != '' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -165,7 +168,7 @@ jobs:
           for i in 1 2 3; do git push && break; git pull --rebase --quiet; done
 
       - name: Ticket sur Basalt
-        if: steps.samples.outputs.ready == 'true' && env.BASALT_TOKEN != ''
+        if: steps.samples.outputs.ready == 'true' && env.HAS_BASALT_TOKEN == 'true'
         env:
           GH_TOKEN: ${{ secrets.BASALT_TOKEN }}
           VERSION: ${{ steps.check.outputs.version }}
