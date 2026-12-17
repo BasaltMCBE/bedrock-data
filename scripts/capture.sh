@@ -19,6 +19,9 @@ set_prop white-list false
 # seul accès sans compte, et transport=raknet y coupe toute écoute.
 if grep -q '^transport=' server.properties; then set_prop transport raknet; fi
 set_prop server-port 19132
+# La préversion 1.27.0.22 met compression-algorithm=zstd par défaut ; l'outil de capture ne lit
+# que zlib (ou rien) : sans ce réglage, il s'arrête dès NetworkSettings.
+set_prop compression-algorithm zlib
 set_prop level-type FLAT
 set_prop gamemode creative
 set_prop allow-cheats true
