@@ -1,0 +1,3 @@
+ok available_commands : disposition inchangée (82 commandes, 261 énumérations, 5344 valeurs)
+ok level_sound_event : disposition inchangée (son « spawn » de minecraft:zombie_pigman)
+ok move_player : disposition inchangée (téléportation)

@@ -1,0 +1,12 @@
+{
+  "bds": "1.27.0.22",
+  "channel": "preview",
+  "protocol": "2272",
+  "bedrock_samples": "v1.27.0.22-preview",
+  "palette": "ok",
+  "data": "ok",
+  "packets": 13,
+  "files": ["actor_identifiers.bin","crafting_data.bin","item_registry.bin","add_actor.bin","trim_data.bin","available_commands.bin","level_sound_event.bin","move_player.bin","biome_definitions.bin","start_game.bin","add_item_actor.bin","voxel_shapes.bin","creative_content.bin"],
+  "data_files": ["biome_definitions.nbt","entity_identifiers.nbt","item_components.nbt","item_palette.json","recipes.json","block_properties_table.json","block_id_to_item_id_map.json"],
+  "generated": "2026-12-17T06:09:21Z"
+}
